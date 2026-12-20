@@ -14,6 +14,7 @@ export async function exportBackup() {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isString = (value: unknown) => typeof value === 'string';
+const isId = (value: unknown) => Number.isSafeInteger(value) && (value as number) > 0;
 
 const FIELDS: Record<string, Record<string, (value: unknown) => boolean>> = {
   memos: {
@@ -21,7 +22,11 @@ const FIELDS: Record<string, Record<string, (value: unknown) => boolean>> = {
     tags: (v) => Array.isArray(v) && v.every(isString),
     createdAt: Number.isFinite,
     updatedAt: Number.isFinite,
+    folderId: (v) => v === undefined || isId(v),
+    folderSource: (v) => v === undefined || v === 'auto' || v === 'manual',
   },
+  folders: { name: isString },
+  rules: { tag: isString, folderId: isId },
   words: {
     term: isString,
     meaning: isString,
@@ -49,7 +54,7 @@ export function parseBackup(text: string): Tables {
   const known = db.tables.map((table) => table.name);
   const unknown = Object.keys(tables).find((name) => !known.includes(name));
   if (unknown !== undefined) throw new Error(`알 수 없는 테이블이 있습니다: ${unknown}`);
-  for (const name of Object.keys(FIELDS)) {
+  for (const name of ['memos', 'words']) {
     if (!Object.hasOwn(tables, name)) throw new Error(`${name} 데이터가 없습니다.`);
   }
 
@@ -64,7 +69,7 @@ export function parseBackup(text: string): Tables {
       const bad = (reason: string) => new Error(`${name}의 ${index + 1}번째 항목: ${reason}`);
       if (!isObject(row)) throw bad('형식이 잘못되었습니다.');
       const id = row.id as number;
-      if (!Number.isSafeInteger(id) || id <= 0) throw bad('id가 잘못되었습니다.');
+      if (!isId(id)) throw bad('id가 잘못되었습니다.');
       if (ids.has(id)) throw bad('id가 중복됩니다.');
       ids.add(id);
       for (const [field, valid] of Object.entries(FIELDS[name] ?? {})) {

@@ -3,7 +3,7 @@ import { db } from '../../db';
 import { exportBackup, parseBackup, restoreBackup } from './backup';
 import './BackupPage.css';
 
-const LABELS: Record<string, string> = { memos: '메모', words: '단어' };
+const LABELS: Record<string, string> = { memos: '메모', words: '단어', folders: '폴더', rules: '규칙' };
 const describeCounts = (counts: [string, number][]) =>
   counts.map(([name, count]) => `${LABELS[name] ?? name} ${count}개`).join(', ');
 const pad = (n: number) => String(n).padStart(2, '0');

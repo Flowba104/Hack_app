@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Memo } from '../../db';
 import { drafts } from './drafts';
+import { classify, setFolderManually } from './folders';
+import FoldersPage from './FoldersPage';
+import { fileName, toMarkdown } from './markdown';
 import { LatestSaveQueue } from './saveQueue';
 import { extractTags } from './tags';
 import './MemoPage.css';
@@ -9,6 +12,7 @@ import './MemoPage.css';
 type MemoRoute =
   | { kind: 'list' }
   | { kind: 'new' }
+  | { kind: 'folders' }
   | { kind: 'edit'; id: number }
   | { kind: 'not-found' };
 
@@ -20,6 +24,7 @@ function readRoute(): MemoRoute {
   if (parts.length === 1) return { kind: 'list' };
   if (parts.length !== 2) return { kind: 'not-found' };
   if (parts[1] === 'new') return { kind: 'new' };
+  if (parts[1] === 'folders') return { kind: 'folders' };
   if (!/^\d+$/.test(parts[1])) return { kind: 'not-found' };
   return { kind: 'edit', id: Number(parts[1]) };
 }
@@ -68,6 +73,9 @@ export default function MemoPage() {
   const loadedRef = useRef(route.kind !== 'edit');
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [errorMessage, setErrorMessage] = useState('');
+  const folders = useLiveQuery(() => db.folders.toArray(), []);
+  const [folderFilter, setFolderFilter] = useState('all');
+  const [actionError, setActionError] = useState('');
   const [search, setSearch] = useState('');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -89,10 +97,11 @@ export default function MemoPage() {
         // A reload can cut off this save after the memo was stored but before the draft was
         // cleared. The draft's createdAt finds that memo again, so it is not created twice.
         const createdAt = Number(drafts.get('new:createdAt')) || now;
-        const id = await db.transaction('rw', db.memos, async () => {
+        const id = await db.transaction('rw', db.memos, db.rules, async () => {
+          const rules = await db.rules.toArray();
           const stored = await db.memos.filter((memo) => memo.createdAt === createdAt).first();
-          if (!stored) return db.memos.add({ body: nextBody, tags, createdAt, updatedAt: now });
-          await db.memos.update(stored.id, { body: nextBody, tags, updatedAt: now });
+          if (!stored) return db.memos.add(classify({ body: nextBody, tags, createdAt, updatedAt: now }, rules));
+          await db.memos.put(classify({ ...stored, body: nextBody, tags, updatedAt: now }, rules));
           return stored.id;
         });
         memoIdRef.current = id;
@@ -121,15 +130,13 @@ export default function MemoPage() {
         return;
       }
 
-      const existing = await db.memos.get(currentId);
-      if (!existing) throw new Error('메모를 찾을 수 없습니다.');
-      if (existing.body !== nextBody) {
-        await db.memos.update(currentId, {
-          body: nextBody,
-          tags,
-          updatedAt: Date.now(),
-        });
-      }
+      await db.transaction('rw', db.memos, db.rules, async () => {
+        const existing = await db.memos.get(currentId);
+        if (!existing) throw new Error('메모를 찾을 수 없습니다.');
+        if (existing.body === nextBody) return;
+        const rules = await db.rules.toArray();
+        await db.memos.put(classify({ ...existing, body: nextBody, tags, updatedAt: Date.now() }, rules));
+      });
       if (drafts.get(`memo:${currentId}`) === nextBody) drafts.delete(`memo:${currentId}`);
     });
   }
@@ -308,6 +315,8 @@ export default function MemoPage() {
     return () => document.removeEventListener('click', handleNavigation, true);
   }, []);
 
+  useEffect(() => setActionError(''), [route]);
+
   const handleBodyChange = (nextBody: string) => {
     bodyRef.current = nextBody;
     setBody(nextBody);
@@ -346,12 +355,45 @@ export default function MemoPage() {
     }
   };
 
+  const folderOf = (memo: Memo | undefined) => folders?.find((folder) => folder.id === memo?.folderId);
+
+  const changeFolder = async (id: number, folderId: number | undefined) => {
+    setActionError('');
+    try {
+      await setFolderManually(id, folderId);
+    } catch {
+      setActionError('폴더를 바꾸지 못했습니다.');
+    }
+  };
+
+  const handleExport = async (id: number) => {
+    setActionError('');
+    if (!(await flushNow())) return;
+    try {
+      const memo = await db.memos.get(id);
+      if (!memo) return;
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([toMarkdown(memo)], { type: 'text/markdown' }));
+      link.download = fileName(memo);
+      link.click();
+      // Revoking right away can cancel the download on some phones.
+      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    } catch {
+      setActionError('내보내지 못했습니다.');
+    }
+  };
+
+  if (route.kind === 'folders') return <FoldersPage />;
+
   if (route.kind === 'list') {
     const allMemos = memos ?? [];
     const tags = [...new Set(allMemos.flatMap((memo) => memo.tags))].sort((left, right) => left.localeCompare(right, 'ko'));
     const normalizedSearch = search.trim().toLocaleLowerCase();
+    // A deleted folder that is still selected falls back to "all".
+    const filter = folderFilter === 'inbox' || folders?.some((f) => String(f.id) === folderFilter) ? folderFilter : 'all';
     const visibleMemos = allMemos.filter(
       (memo) =>
+        (filter === 'all' || String(folderOf(memo)?.id ?? 'inbox') === filter) &&
         memo.body.toLocaleLowerCase().includes(normalizedSearch) &&
         (selectedTag === null || memo.tags.includes(selectedTag)),
     );
@@ -375,6 +417,23 @@ export default function MemoPage() {
           onChange={(event) => setSearch(event.target.value)}
           placeholder="본문에서 찾기"
         />
+        <div className="memo-filter">
+          <label>
+            폴더
+            <select value={filter} onChange={(event) => setFolderFilter(event.target.value)}>
+              <option value="all">전체</option>
+              <option value="inbox">Inbox</option>
+              {folders?.map((folder) => (
+                <option key={folder.id} value={folder.id}>
+                  {folder.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <a className="button" href="#/memo/folders">
+            폴더와 규칙 관리
+          </a>
+        </div>
         {tags.length > 0 && (
           <div className="memo-tag-filters" aria-label="태그 필터">
             {tags.map((tag) => (
@@ -397,7 +456,7 @@ export default function MemoPage() {
         ) : (
           <ul className="memo-list">
             {visibleMemos.map((memo) => (
-              <MemoListItem key={memo.id} memo={memo} />
+              <MemoListItem key={memo.id} memo={memo} folderName={folderOf(memo)?.name ?? 'Inbox'} />
             ))}
           </ul>
         )}
@@ -423,6 +482,8 @@ export default function MemoPage() {
   const editingExisting = route.kind === 'edit';
   const currentId = editingExisting ? route.id : memoIdRef.current;
 
+  const current = memos?.find((memo) => memo.id === currentId);
+
   return (
     <section className="memo-page memo-editor">
       <div className="memo-heading-row">
@@ -433,6 +494,37 @@ export default function MemoPage() {
           </button>
         )}
       </div>
+      {editingExisting && current && (
+        <div className="memo-filter">
+          <label>
+            폴더
+            <select
+              value={folderOf(current)?.id ?? ''}
+              disabled={isDeleting}
+              onChange={(event) => void changeFolder(current.id, Number(event.target.value) || undefined)}
+            >
+              <option value="">Inbox</option>
+              {folders?.map((folder) => (
+                <option key={folder.id} value={folder.id}>
+                  {folder.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {current.folderSource === 'auto' && folderOf(current) && (
+            <div className="memo-row">
+              <span>자동 분류됨</span>
+              <button type="button" disabled={isDeleting} onClick={() => void changeFolder(current.id, undefined)}>
+                되돌리기
+              </button>
+            </div>
+          )}
+          <button type="button" disabled={isDeleting} onClick={() => void handleExport(current.id)}>
+            .md 내보내기
+          </button>
+        </div>
+      )}
+      {actionError && <p className="danger" role="alert">{actionError}</p>}
       <label htmlFor="memo-body">본문</label>
       <textarea
         ref={textareaRef}
@@ -451,12 +543,13 @@ export default function MemoPage() {
   );
 }
 
-function MemoListItem({ memo }: { memo: Memo }) {
+function MemoListItem({ memo, folderName }: { memo: Memo; folderName: string }) {
   const { title, preview } = getTitleAndPreview(memo.body);
   return (
     <li>
       <a className="memo-card" href={`#/memo/${memo.id}`}>
         <span className="memo-card-title">{title}</span>
+        <span className="memo-card-tags">{folderName}</span>
         {preview && <span className="memo-card-preview">{preview}</span>}
         <time className="memo-card-time" dateTime={new Date(memo.updatedAt).toISOString()}>
           {formatUpdatedAt(memo.updatedAt)}

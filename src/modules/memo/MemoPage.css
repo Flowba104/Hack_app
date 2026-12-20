@@ -127,3 +127,45 @@
     flex-shrink: 0;
   }
 }
+
+.memo-page select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+}
+
+.memo-filter,
+.memo-form {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.memo-filter label,
+.memo-form label {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.memo-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.memo-row input,
+.memo-row span {
+  flex: 1;
+  min-width: 0;
+}
+
+.memo-row button {
+  flex-shrink: 0;
+}

@@ -44,10 +44,21 @@ describe('backup', () => {
     ['bad id', file({}, { memos: [{ ...memo, id: 1.5 }] })],
     ['duplicate id', file({}, { words: [word, word] })],
     ['bad tags', file({}, { memos: [{ ...memo, tags: [1] }] })],
+    ['bad folder id', file({}, { memos: [{ ...memo, folderId: '1' }] })],
+    ['bad folder source', file({}, { memos: [{ ...memo, folderSource: 'x' }] })],
+    ['bad folder', file({}, { folders: [{ id: 1 }] })],
+    ['bad rule', file({}, { rules: [{ id: 1, tag: 'a' }] })],
     ['bad box', file({}, { words: [{ ...word, box: 6 }] })],
     ['missing number', file({}, { words: [{ ...word, dueAt: null }] })],
   ])('rejects %s', (_name, text) => {
     expect(() => parseBackup(text)).toThrow(Error);
+  });
+
+  it('restores a version 1 file without folders or rules', async () => {
+    await db.folders.add({ name: '일' });
+    await restoreBackup(parseBackup(file({ version: 1 })));
+    expect(await db.memos.toArray()).toEqual([memo]);
+    expect(await db.folders.count()).toBe(0);
   });
 
   it('keeps the old data when writing fails halfway', async () => {
