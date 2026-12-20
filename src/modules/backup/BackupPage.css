@@ -1,0 +1,12 @@
+.backup {
+  overflow-wrap: anywhere;
+}
+
+.backup label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.backup input {
+  min-height: 44px;
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import BackupPage from './modules/backup/BackupPage';
 import EnglishPage from './modules/english/EnglishPage';
 import MemoPage from './modules/memo/MemoPage';
 import { db } from './db';
@@ -18,6 +19,7 @@ const modules = [
     summary: async () =>
       `${await db.words.where('dueAt').belowOrEqual(Date.now()).count()}개 복습할 단어`,
   },
+  { id: 'backup', name: '백업', Page: BackupPage, summary: async () => '파일로 저장하고 복원' },
 ];
 
 function readModuleId() {
