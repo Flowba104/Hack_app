@@ -1,0 +1,145 @@
+:root {
+  color-scheme: light dark;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #17231f;
+  background: #f3f7f5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --color-accent: #176b62;
+  --color-on-accent: #ffffff;
+  --color-danger: #b3261e;
+  --color-surface: #ffffff;
+  --color-muted: #5b6c66;
+  --color-border: #d6e2dc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  font-size: 16px;
+}
+
+button,
+.button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1rem;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.primary {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.danger {
+  color: var(--color-danger);
+}
+
+input,
+textarea {
+  width: 100%;
+  padding: 0.75rem;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+}
+
+:focus-visible {
+  outline: 3px solid #4cb6a7;
+  outline-offset: 3px;
+}
+
+.app-shell {
+  width: min(100%, 48rem);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+}
+
+.module-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  color: var(--color-muted);
+}
+
+.home-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--color-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.module-grid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.module-card {
+  display: block;
+  min-height: 7rem;
+  padding: 1.25rem;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  text-decoration: none;
+}
+
+.module-card h2,
+.module-card p {
+  margin: 0;
+}
+
+.module-card p {
+  margin-top: 0.5rem;
+  color: var(--color-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color: #e8f0ec;
+    background: #101714;
+    --color-accent: #76d5c3;
+    --color-on-accent: #10201b;
+    --color-danger: #ffb4ab;
+    --color-surface: #1a2420;
+    --color-muted: #adbbb5;
+    --color-border: #36443e;
+  }
+}

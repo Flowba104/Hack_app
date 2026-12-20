@@ -1,2 +1,4 @@
 .agent-mail*/
 scripts/agent-team/
+node_modules/
+dist/
