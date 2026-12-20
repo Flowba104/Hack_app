@@ -1,0 +1,53 @@
+.english {
+  overflow-wrap: anywhere;
+}
+
+.english fieldset {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.english label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.english ul {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.english li,
+.english-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+}
+
+.english li small {
+  color: var(--color-muted);
+}
+
+.english-card {
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+.english-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.english-actions > button {
+  flex: 1;
+}
