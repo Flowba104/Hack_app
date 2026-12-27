@@ -7,7 +7,7 @@
 | 이름 | 하는 일 | 범위 | 써 본 결과 |
 | --- | --- | --- | --- |
 | [Playwright MCP](https://github.com/microsoft/playwright-mcp) 0.0.88 | 에이전트가 브라우저로 앱을 열고 누르고 확인 | `.mcp.json` | **동작함.** MCP로 `127.0.0.1:4173`을 열어 홈 화면 구조를 읽었다. |
-| [frontend-design](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/frontend-design) 1.1.1 | 화면 디자인 지침 (Anthropic 공식 스킬) | `.claude/settings.json` | **설치됨, 호출은 미확인.** 설치 전에 켠 세션에서는 스킬을 찾지 못했다. 새 세션에서 확인해야 한다. |
+| [frontend-design](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/frontend-design) 1.1.1 | 화면 디자인 지침 (Anthropic 공식 스킬) | `.claude/settings.json` | **동작함.** Claude Code에서 스킬을 불러 지침이 뜨는 것을 확인했다. 화면 작업에는 아직 쓰지 않았다. |
 
 - Playwright MCP는 Claude Code를 새로 켤 때 한 번 승인해야 합니다. 새 PC에서는 전용 브라우저도 받습니다.
   `npx @playwright/mcp@0.0.88 install-browser chrome-for-testing`
