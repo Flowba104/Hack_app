@@ -2,3 +2,5 @@
 scripts/agent-team/
 node_modules/
 dist/
+.serve/
+.serve.*

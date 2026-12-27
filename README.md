@@ -13,7 +13,11 @@ npm run dev
 
 PC에서는 <http://localhost:5173>을 엽니다.
 
-## 폰에서 열기
+## 폰에서 쓰기 (HTTPS)
+
+설치와 오프라인 사용까지 하려면 Tailscale로 엽니다. 방법과 폰 확인 목록은 [docs/phone.md](docs/phone.md)에 있습니다.
+
+## 같은 Wi-Fi에서 개발 화면 열기
 
 폰과 PC를 같은 Wi-Fi에 연결하고 `npm run dev`를 켜 둡니다.
 
@@ -52,7 +56,7 @@ Remove-NetFirewallRule -DisplayName "Hack_app dev"
 
 - 메모와 단어는 **접속한 브라우저 안에만** 저장됩니다. 폰과 PC가 서로 동기화되지 않고, 브라우저의 사이트 데이터를 지우면 함께 사라집니다. 가끔 홈의 "백업"에서 파일로 저장해 두세요.
 - 저장 공간은 주소별로 나뉩니다. PC의 IP가 바뀌어 다른 주소로 열면 이전 메모와 단어가 보이지 않습니다. 원래 주소로 열면 다시 보이고, 백업 파일로 새 주소에 옮길 수도 있습니다. 공유기에서 PC의 IP를 고정해 두는 편이 좋습니다.
-- `http://` 주소로 열면 앱 설치와 오프라인 사용이 되지 않습니다. HTTPS로 배포한 뒤에 쓸 수 있습니다.
+- `http://` 주소로 열면 앱 설치와 오프라인 사용이 되지 않습니다. [Tailscale HTTPS 주소](docs/phone.md)로 열면 됩니다.
 
 ## 개발
 
@@ -65,4 +69,5 @@ npm run preview  # 빌드 결과 확인
 - `src/App.tsx`: 홈 화면과 모듈 목록
 - `src/db.ts`: 브라우저 저장소(IndexedDB) 구조
 - `src/modules/`: 모듈별 화면
+- `scripts/serve-local.sh`: 빌드 결과를 127.0.0.1:4173에 띄우기
 - `docs/research/`: 조사 문서

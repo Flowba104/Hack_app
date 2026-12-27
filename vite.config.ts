@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // tailscale serve가 넘기는 Host 헤더를 허용한다.
+  preview: { allowedHosts: ['.ts.net'] },
   plugins: [
     react(),
     VitePWA({
