@@ -71,3 +71,4 @@ npm run preview  # 빌드 결과 확인
 - `src/modules/`: 모듈별 화면
 - `scripts/serve-local.sh`: 빌드 결과를 127.0.0.1:4173에 띄우기
 - `docs/research/`: 조사 문서
+- `AGENTS.md`: 작업 규칙, `docs/TOOLS.md`: 에이전트용 도구
