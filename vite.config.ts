@@ -17,6 +17,15 @@ export default defineConfig({
         theme_color: '#176b62',
         background_color: '#f3f7f5',
         display: 'standalone',
+        shortcuts: [
+          { name: '새 메모', url: '/#/memo/new' },
+          { name: '영어 복습', url: '/#/english/review' },
+        ],
+        share_target: {
+          action: '/',
+          method: 'GET',
+          params: { title: 'title', text: 'text', url: 'url' },
+        },
         icons: [
           {
             src: '/icon-192.png',

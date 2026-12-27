@@ -51,6 +51,9 @@ function HomePage() {
     <main>
       <h1>Hack_app</h1>
       <p>오늘 필요한 기록과 복습을 시작하세요.</p>
+      <a className="button primary" href="#/memo/new">
+        새 메모
+      </a>
       <nav className="module-grid" aria-label="모듈">
         {modules.map((module) => (
           <ModuleCard key={module.id} {...module} />
