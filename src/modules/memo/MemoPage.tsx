@@ -4,9 +4,10 @@ import { db, type Memo } from '../../db';
 import { drafts } from './drafts';
 import { classify, setFolderManually } from './folders';
 import FoldersPage from './FoldersPage';
-import { fileName, toMarkdown } from './markdown';
+import { fileName, memoPaths, toMarkdown } from './markdown';
 import { LatestSaveQueue } from './saveQueue';
 import { extractTags } from './tags';
+import { makeZip } from './zip';
 import './MemoPage.css';
 
 type MemoRoute =
@@ -61,6 +62,15 @@ function getTitleAndPreview(body: string) {
 
 function formatUpdatedAt(updatedAt: number) {
   return new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }).format(updatedAt);
+}
+
+function download(blob: Blob, name: string) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  // Revoking right away can cancel the download on some phones.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
 export default function MemoPage() {
@@ -372,14 +382,27 @@ export default function MemoPage() {
     try {
       const memo = await db.memos.get(id);
       if (!memo) return;
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob([toMarkdown(memo)], { type: 'text/markdown' }));
-      link.download = fileName(memo);
-      link.click();
-      // Revoking right away can cancel the download on some phones.
-      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      download(new Blob([toMarkdown(memo)], { type: 'text/markdown' }), fileName(memo));
     } catch {
       setActionError('내보내지 못했습니다.');
+    }
+  };
+
+  const handleExportAll = async () => {
+    setActionError('');
+    try {
+      const [allMemos, allFolders] = await db.transaction('r', db.memos, db.folders, () =>
+        Promise.all([db.memos.toArray(), db.folders.toArray()]),
+      );
+      const encoder = new TextEncoder();
+      const zip = makeZip(
+        memoPaths(allMemos, allFolders).map(({ memo, path }) => ({ name: path, data: encoder.encode(toMarkdown(memo)) })),
+      );
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      download(zip, `hack-app-memos-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.zip`);
+    } catch (cause) {
+      setActionError(`내보내지 못했습니다. ${cause instanceof Error ? cause.message : ''}`);
     }
   };
 
@@ -433,6 +456,12 @@ export default function MemoPage() {
           <a className="button" href="#/memo/folders">
             폴더와 규칙 관리
           </a>
+          {allMemos.length > 0 && (
+            <button type="button" onClick={() => void handleExportAll()}>
+              전체 내보내기 (.zip)
+            </button>
+          )}
+          {actionError && <p className="danger" role="alert">{actionError}</p>}
         </div>
         {tags.length > 0 && (
           <div className="memo-tag-filters" aria-label="태그 필터">
