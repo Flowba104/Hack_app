@@ -16,12 +16,14 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const isString = (value: unknown) => typeof value === 'string';
 const isId = (value: unknown) => Number.isSafeInteger(value) && (value as number) > 0;
 
+const isTime = (value: unknown) => typeof value === 'number' && !Number.isNaN(new Date(value).getTime());
+
 const FIELDS: Record<string, Record<string, (value: unknown) => boolean>> = {
   memos: {
     body: isString,
     tags: (v) => Array.isArray(v) && v.every(isString),
-    createdAt: Number.isFinite,
-    updatedAt: Number.isFinite,
+    createdAt: isTime,
+    updatedAt: isTime,
     folderId: (v) => v === undefined || isId(v),
     folderSource: (v) => v === undefined || v === 'auto' || v === 'manual',
   },
@@ -32,8 +34,8 @@ const FIELDS: Record<string, Record<string, (value: unknown) => boolean>> = {
     meaning: isString,
     example: isString,
     box: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 5,
-    dueAt: Number.isFinite,
-    createdAt: Number.isFinite,
+    dueAt: isTime,
+    createdAt: isTime,
   },
 };
 
