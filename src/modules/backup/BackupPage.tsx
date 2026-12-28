@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent } from 'react';
 import { db } from '../../db';
 import { exportBackup, parseBackup, restoreBackup } from './backup';
 import { describeLastBackup, readLastBackup, recordBackup } from './lastBackup';
+import { mergeBackup } from './merge';
 import './BackupPage.css';
 
 const LABELS: Record<string, string> = { memos: '메모', words: '단어', folders: '폴더', rules: '규칙' };
@@ -50,11 +51,30 @@ export default function BackupPage() {
     });
   }
 
-  function restore(event: ChangeEvent<HTMLInputElement>) {
+  function pickFile(event: ChangeEvent<HTMLInputElement>, failure: string, action: (file: File) => Promise<string>) {
     const input = event.target;
     const file = input.files?.[0];
     if (!file) return;
-    run('복원하지 못했습니다. 기존 데이터는 그대로입니다.', async () => {
+    run(failure, () => action(file)).finally(() => {
+      input.value = ''; // so the same file can be picked again
+    });
+  }
+
+  function merge(event: ChangeEvent<HTMLInputElement>) {
+    pickFile(event, '합치지 못했습니다. 기존 데이터는 그대로입니다.', async (file) => {
+      const tables = parseBackup(await file.text());
+      const incoming = Object.entries(tables).map(([name, rows]): [string, number] => [name, rows.length]);
+      const ok = window.confirm(
+        `파일: ${describeCounts(incoming)}\n\n지금 데이터에 합칠까요? 같은 메모는 더 최근에 고친 내용으로 남습니다.`,
+      );
+      if (!ok) return '합치기를 취소했습니다.';
+      const { addedMemos, updatedMemos, addedWords } = await mergeBackup(tables);
+      return `합쳤습니다: 추가한 메모 ${addedMemos}개, 새 내용으로 바꾼 메모 ${updatedMemos}개, 추가한 단어 ${addedWords}개`;
+    });
+  }
+
+  function restore(event: ChangeEvent<HTMLInputElement>) {
+    pickFile(event, '복원하지 못했습니다. 기존 데이터는 그대로입니다.', async (file) => {
       const tables = parseBackup(await file.text());
       const incoming = Object.entries(tables).map(([name, rows]): [string, number] => [name, rows.length]);
       const current = await Promise.all(
@@ -66,8 +86,6 @@ export default function BackupPage() {
       if (!ok) return '복원을 취소했습니다.';
       await restoreBackup(tables);
       return `복원했습니다: ${describeCounts(incoming)}`;
-    }).finally(() => {
-      input.value = ''; // so the same file can be picked again
     });
   }
 
@@ -87,10 +105,18 @@ export default function BackupPage() {
         백업 파일 저장
       </button>
 
-      <h2>복원</h2>
+      <h2>합치기</h2>
+      <p>지금 데이터를 두고, 파일에만 있는 것과 더 최근에 고친 메모를 가져옵니다. 다른 기기의 데이터를 모을 때 씁니다.</p>
+      <p>삭제 기록은 없어서, 한쪽에서 지운 메모나 단어가 파일에 있으면 다시 생깁니다.</p>
+      <label>
+        합칠 백업 파일 선택
+        <input type="file" accept=".json,application/json" onChange={merge} disabled={busy} />
+      </label>
+
+      <h2>복원 (모두 바꾸기)</h2>
       <p>지금 데이터는 모두 지워지고 파일 내용으로 바뀝니다.</p>
       <label>
-        백업 파일 선택
+        복원할 백업 파일 선택
         <input type="file" accept=".json,application/json" onChange={restore} disabled={busy} />
       </label>
 
